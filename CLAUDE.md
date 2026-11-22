@@ -106,7 +106,7 @@ whoever (human or Claude) touches it next.
     After a reboot (2026-11-18) the service had never run, so `NextElapse` was infinity
     and the timer silently never fired again. `Persistent=` doesn't help: it only
     catches up `OnCalendar=` runs.
-  - So the timer is now `OnCalendar=hourly` + `Persistent=true`, and the service passes
+  - So the timer is now `OnCalendar=*:0/5` (every 5 min; was hourly) + `Persistent=true`, and the service passes
     `--only-if-idle` (no-op while the channel has a pending/active giveaway). Any extra
     or catch-up run is harmless by construction. Keep that flag if you change the
     schedule, and check `systemctl list-timers` shows a real NEXT after changes.

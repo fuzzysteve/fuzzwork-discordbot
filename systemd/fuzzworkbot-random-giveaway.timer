@@ -2,9 +2,9 @@
 Description=Periodically create a random Fuzzwork giveaway
 
 [Timer]
-# Hourly check, not a fixed 48h interval: the service runs `giveaway random
+# Check every 5 minutes, not a fixed 48h interval: the service runs `giveaway random
 # --only-if-idle`, which creates nothing while the channel still has a pending or
-# active giveaway. So a new giveaway starts within an hour of the previous one ending,
+# active giveaway. So a new giveaway starts within ~5 minutes of the previous one ending,
 # whatever its duration.
 #
 # This replaced OnUnitActiveSec=48h, which counts from the service's last activation
@@ -15,8 +15,8 @@ Description=Periodically create a random Fuzzwork giveaway
 # Persistent=true with OnCalendar= is safe here (unlike the old OnBootSec= setup, which
 # fired an unplanned giveaway on enable): a catch-up run after boot or on enable just
 # hits the idle check, so it can only ever start a giveaway when none is running.
-OnCalendar=hourly
-RandomizedDelaySec=2min
+OnCalendar=*:0/5
+RandomizedDelaySec=30s
 Persistent=true
 
 [Install]

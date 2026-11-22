@@ -529,7 +529,7 @@ DEFAULT_RANDOM_GIVEAWAY_CHANNEL_ID = 825889984120356894
     "--only-if-idle",
     is_flag=True,
     help="Create nothing if the channel already has a pending (incl. scheduled) or active "
-    "giveaway. Used by the systemd timer, which runs hourly so a new giveaway starts soon "
+    "giveaway. Used by the systemd timer, which runs every 5 minutes so a new giveaway starts soon "
     "after the last one ends, with no fixed interval for a reboot to lose.",
 )
 def giveaway_random(duration_hours: int, winners: int, channel_id: int, guild_id: int | None, only_if_idle: bool):

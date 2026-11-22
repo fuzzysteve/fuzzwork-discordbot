@@ -102,10 +102,10 @@ systemctl list-timers fuzzworkbot-random-giveaway.timer   # confirm the next sch
 journalctl -u fuzzworkbot-random-giveaway.service -f       # each run's output
 ```
 
-The timer fires hourly (`OnCalendar=hourly`, `Persistent=true`) and the service runs
+The timer fires every 5 minutes (`OnCalendar=*:0/5`, `Persistent=true`) and the service runs
 `giveaway random --only-if-idle`, which creates nothing while the target channel still
 has a pending (including scheduled) or active giveaway. So a new giveaway starts within
-about an hour of the previous one ending, and a reboot can't lose the schedule or cause
+about 5 minutes of the previous one ending, and a reboot can't lose the schedule or cause
 a duplicate. A manual giveaway in that channel also holds off the random one until it
 ends.
 
