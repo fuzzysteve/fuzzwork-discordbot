@@ -309,6 +309,55 @@ def test_giveaway_random_falls_back_to_random_when_queue_cant_run(run, session_f
     assert _queue(session_factory) == [(skin, None)]
 
 
+def test_giveaway_random_avoids_recent_prizes(run, session_factory, make_prize, make_giveaway, monkeypatch):
+    plex = make_prize(name="PLEX", codes=["A"])
+    skin = make_prize(name="Skin", codes=["X"])
+    fresh = make_prize(name="Fresh", codes=["F"])
+    make_giveaway(skin, status=STATUS_FINISHED)
+    make_giveaway(plex, status=STATUS_FINISHED)
+    make_giveaway(fresh, status="cancelled")  # cancelled: nothing was given out
+    seen = []
+    monkeypatch.setattr(cli.random, "choice", lambda ids: seen.append(ids) or ids[0])
+
+    run("giveaway", "random", "--avoid-recent", "10")
+    assert seen[-1] == [fresh]
+
+    # Fresh's code is now reserved, and both remaining prizes are recent: falls back to
+    # the least recently used one (Skin, used before PLEX) rather than any of them.
+    run("giveaway", "random", "--avoid-recent", "10")
+    assert seen[-1] == [skin]
+
+
+def test_giveaway_random_avoid_recent_window(run, session_factory, make_prize, make_giveaway, monkeypatch):
+    old = make_prize(name="Old", codes=["A"])
+    new = make_prize(name="New", codes=["B"])
+    make_giveaway(old, status=STATUS_FINISHED)
+    make_giveaway(new, status=STATUS_FINISHED)
+    seen = []
+    monkeypatch.setattr(cli.random, "choice", lambda ids: seen.append(ids) or ids[0])
+
+    run("giveaway", "random")  # default: only the very last giveaway (New) is avoided
+    assert seen[-1] == [old]
+
+
+def test_giveaway_random_reuses_last_prize_if_only_one(run, session_factory, make_prize, make_giveaway):
+    plex = make_prize(name="PLEX", codes=["A", "B"])
+    make_giveaway(plex, status=STATUS_FINISHED)
+
+    assert "Random giveaway queued for 'PLEX'" in run("giveaway", "random").output
+
+
+def test_giveaway_random_avoid_recent_off(run, make_prize, make_giveaway, monkeypatch):
+    plex = make_prize(name="PLEX", codes=["A"])
+    skin = make_prize(name="Skin", codes=["X"])
+    make_giveaway(plex, status=STATUS_FINISHED)
+    seen = []
+    monkeypatch.setattr(cli.random, "choice", lambda ids: seen.append(ids) or ids[0])
+
+    run("giveaway", "random", "--avoid-recent", "0")
+    assert sorted(seen[-1]) == sorted([plex, skin])
+
+
 @pytest.mark.parametrize("option", ["--winners", "--duration-hours", "--channel-id"])
 def test_giveaway_random_rejects_non_positive(run, session_factory, make_prize, option):
     make_prize(name="PLEX", codes=["A"])

@@ -119,7 +119,10 @@ To choose what the timer runs create instead of leaving them random, queue prize
 queue add`. Each run uses the first queued prize that can run and removes it from the
 queue. A queued prize that's inactive or short of codes when the timer fires is skipped
 and stays queued (the warning shows in the journal). With nothing runnable queued, the
-run picks a random prize.
+run picks a random prize other than the one the last giveaway used, so the same prize
+never runs twice in a row (`--avoid-recent N` widens that to the last N giveaways, `0`
+turns it off). If that prize is the only eligible one, it's used anyway. Queued prizes
+are never skipped for this.
 
 ### Poller watchdog (optional)
 
@@ -195,7 +198,8 @@ uv run giveaway-cli giveaway create                  # interactive: pick prize, 
                                                       # optional start time (UTC) to schedule it
 uv run giveaway-cli giveaway random                  # non-interactive: random eligible prize,
                                                       # defaults --duration-hours=48 --winners=1
-                                                      # --channel-id=825889984120356894; for cron/timers
+                                                      # --channel-id=825889984120356894 --avoid-recent=1
+                                                      # (skip the prize(s) of the last N giveaways); for cron/timers
 uv run giveaway-cli giveaway queue add "PLEX x2"     # queue a prize for the timer's `giveaway random`
                                                       # runs, in order; optional --winners N; omit
                                                       # PRIZE for a menu. Same as /giveawayqueue add

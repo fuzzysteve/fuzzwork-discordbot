@@ -172,7 +172,10 @@ whoever (human or Claude) touches it next.
   it. Queuing reserves no codes. `giveaway random` walks the queue in order, re-runs the
   usual lock-and-capacity check per entry, and uses (and deletes, in the same
   transaction as the Giveaway insert) the first one that can run. Entries that can't run
-  stay queued; with nothing runnable it falls back to a random prize. This replaced a
+  stay queued; with nothing runnable it falls back to a random prize, chosen among those
+  `giveaway_logic.least_recent_prizes()` leaves: not used by the last `--avoid-recent`
+  (default 1, i.e. just not the same prize twice in a row) non-cancelled giveaways, or, if all were, the least recently used. That
+  filter applies only to random picks, never to queued ones. This replaced a
   single-row `next_giveaway` table, which was dropped by hand.
 - Giveaway entry is a button, not reactions. `Giveaway.entry_mode` is `"reaction"` by
   default (and was for every giveaway posted before the button existed); `_post_one`

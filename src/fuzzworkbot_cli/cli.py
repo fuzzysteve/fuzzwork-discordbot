@@ -32,6 +32,7 @@ from fuzzworkbot.giveaway_logic import (
     giveaway_queue,
     kick_entrant,
     latest_giveaway_id,
+    least_recent_prizes,
     unkick_entrant,
     queue_giveaway,
     remove_queued_giveaway,
@@ -517,7 +518,9 @@ DEFAULT_RANDOM_GIVEAWAY_CHANNEL_ID = 825889984120356894
     help="Create a giveaway for the first prize in the queue ('giveaway queue') that "
     "can run right now, removing it from the queue. Queued prizes that can't run yet "
     "are skipped and kept. With nothing runnable queued, picks a random active prize "
-    "with enough available codes for the requested winner count. Fully "
+    "with enough available codes for the requested winner count, skipping prizes used by "
+    "the last --avoid-recent giveaways (or, if every one was, taking the least recently "
+    "used). Fully "
     "non-interactive — no prompts — for cron/systemd timer use. With --only-if-idle, "
     "does nothing (exit 0) while the channel already has a pending or active giveaway.",
 )
@@ -532,7 +535,18 @@ DEFAULT_RANDOM_GIVEAWAY_CHANNEL_ID = 825889984120356894
     "giveaway. Used by the systemd timer, which runs every 5 minutes so a new giveaway starts soon "
     "after the last one ends, with no fixed interval for a reboot to lose.",
 )
-def giveaway_random(duration_hours: int, winners: int, channel_id: int, guild_id: int | None, only_if_idle: bool):
+@click.option(
+    "--avoid-recent",
+    type=click.IntRange(min=0),
+    default=1,
+    show_default=True,
+    help="For a random pick, skip prizes used by any of this many most recent giveaways "
+    "(default: just the last one, so the same prize never runs twice in a row). 0 turns it "
+    "off. Queued prizes are never skipped for this.",
+)
+def giveaway_random(
+    duration_hours: int, winners: int, channel_id: int, guild_id: int | None, only_if_idle: bool, avoid_recent: int
+):
     session_factory, config = _connect()
     guild_id = guild_id or config.guild_id
 
@@ -580,6 +594,7 @@ def giveaway_random(duration_hours: int, winners: int, channel_id: int, guild_id
     with session_factory() as session:
         prizes = session.scalars(select(Prize).where(Prize.active.is_(True))).all()
         eligible_ids = [p.id for p in prizes if available_code_count(session, p.id) >= winners]
+        eligible_ids = least_recent_prizes(session, eligible_ids, avoid_recent)
 
     if not eligible_ids:
         click.echo(f"No active prize currently has {winners} available code(s). Nothing created.", err=True)

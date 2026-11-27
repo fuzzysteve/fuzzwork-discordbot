@@ -55,6 +55,33 @@ def available_code_count(session: Session, prize_id: int) -> int:
     return unused_code_count(session, prize_id) - committed_winner_count(session, prize_id)
 
 
+def least_recent_prizes(session: Session, prize_ids: list[int], recent: int) -> list[int]:
+    """Of `prize_ids`, the ones not used by any of the last `recent` giveaways (any
+    channel; cancelled ones don't count, nothing was given out). If every candidate was
+    used that recently, the candidate(s) whose latest giveaway is oldest instead, so a
+    small prize pool still rotates rather than repeating. `recent=0` filters nothing.
+    Used by `giveaway random` so it doesn't hand out the same prize back to back."""
+    if recent <= 0 or not prize_ids:
+        return list(prize_ids)
+    not_cancelled = Giveaway.status != STATUS_CANCELLED
+    recent_used = set(
+        session.scalars(select(Giveaway.prize_id).where(not_cancelled).order_by(Giveaway.id.desc()).limit(recent))
+    )
+    fresh = [p for p in prize_ids if p not in recent_used]
+    if fresh:
+        return fresh
+    latest = {
+        row.prize_id: row.latest_id
+        for row in session.execute(
+            select(Giveaway.prize_id, func.max(Giveaway.id).label("latest_id"))
+            .where(not_cancelled, Giveaway.prize_id.in_(prize_ids))
+            .group_by(Giveaway.prize_id)
+        )
+    }
+    oldest = min(latest.values())
+    return [p for p in prize_ids if latest[p] == oldest]
+
+
 
 START_TIME_FORMAT = "%Y-%m-%d %H:%M"
 MAX_SCHEDULE_AHEAD = datetime.timedelta(days=90)
